@@ -50,12 +50,14 @@ To start it at login, add the app under **System Settings → General → Login 
 ### Ubuntu
 
 ```bash
-sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1 wmctrl pipx
+sudo apt install --no-install-recommends python3-gi gir1.2-ayatanaappindicator3-0.1 wmctrl pipx
 pipx install --system-site-packages git+https://github.com/L-narendar-kumar/claude-meter
 claude-meter &
 ```
 
-`--system-site-packages` lets the app use the system's GTK bindings. Ubuntu enables the AppIndicator extension by default; on other GNOME distros, install the "AppIndicator and KStatusNotifierItem Support" extension.
+`--no-install-recommends` stops pipx from pulling in about 40 packages you don't need, such as mkdocs and numpy. `--system-site-packages` lets the app use the system's GTK bindings. `wmctrl` is only used on X11 sessions, so you can leave it out on Wayland. On first run you may see a `libayatana-appindicator is deprecated` warning; it's harmless.
+
+If you'd rather not install pipx, clone the repo, install `python3-psutil` with apt, and run `python3 -m claude_meter &` from the repo folder. Ubuntu enables the AppIndicator extension by default; on other GNOME distros, install the "AppIndicator and KStatusNotifierItem Support" extension.
 
 To start it at login:
 ```bash
