@@ -21,7 +21,7 @@ Shows your **Claude 5-hour usage limit** in the macOS menu bar (next to the batt
 └──────────────────────────────────────────────────────────────┘
 ```
 
-It refreshes every 60 seconds.
+Usage is fetched every 5 minutes (the endpoint rate-limits faster polling); sessions refresh every 60 seconds.
 
 > **Unofficial.** This is a community project. It isn't affiliated with or endorsed by Anthropic. It reads the same undocumented usage endpoint that Claude Code's `/usage` command uses, so it could break if Anthropic changes that endpoint.
 

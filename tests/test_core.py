@@ -8,6 +8,30 @@ NOW = datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc)
 
 
 class UsageTest(unittest.TestCase):
+    def setUp(self):
+        usage._state.update(data=None, error=None, next=0.0, wait=usage.INTERVAL)
+
+    def test_caches_between_polls_and_backs_off_keeping_last_data(self):
+        calls, t = [], [1000.0]
+        good = {"five_hour": {"utilization": 40.0}}
+
+        def fetch():
+            calls.append(t[0])
+            if len(calls) > 1:
+                raise OSError("HTTP Error 429")
+            return good
+
+        clock = lambda: t[0]  # noqa: E731
+        self.assertEqual(usage.summary(fetch, NOW, clock)[0], "5h 40%")
+        t[0] += 60
+        usage.summary(fetch, NOW, clock)
+        self.assertEqual(len(calls), 1)  # cached, no second request within INTERVAL
+        t[0] += usage.INTERVAL
+        title, lines = usage.summary(fetch, NOW, clock)
+        self.assertEqual(title, "5h 40%")  # last good data survives the 429
+        self.assertIn("429", lines[-1])
+        self.assertEqual(usage._state["wait"], usage.INTERVAL * 2)
+
     def test_summary(self):
         data = {
             "five_hour": {"utilization": 23.4, "resets_at": "2026-12-01T18:40:00.49+00:00"},
@@ -31,6 +55,7 @@ class UsageTest(unittest.TestCase):
             raise OSError("offline")
 
         self.assertEqual(usage.summary(fetch=auth), ("5h ?", ["Login expired"]))
+        self.setUp()
         self.assertIn("offline", usage.summary(fetch=net)[1][0])
 
     def test_reset_in_past_clamps_to_zero(self):

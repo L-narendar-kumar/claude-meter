@@ -72,17 +72,36 @@ def _line(label, window, now):
     return text
 
 
-def summary(fetch=fetch, now=None):
-    """Returns (menu bar title, [menu lines])."""
+INTERVAL = 300  # seconds between API calls; the endpoint answers 429 if polled every minute
+MAX_WAIT = 1800
+_state = {"data": None, "error": None, "next": 0.0, "wait": INTERVAL}
+
+
+def _poll(fetch, clock):
+    if clock() < _state["next"]:
+        return
     try:
-        data = fetch()
+        _state.update(data=fetch(), error=None, wait=INTERVAL)
     except AuthError as e:
-        return "5h ?", [str(e)]
-    except Exception as e:  # network down, endpoint changed, etc.
-        return "5h ?", [f"Can't reach Claude: {e}"]
+        _state.update(data=None, error=str(e), wait=INTERVAL)
+    except Exception as e:  # rate limited, network down, endpoint changed: keep last data, back off
+        _state.update(error=f"Can't reach Claude: {e}", wait=min(_state["wait"] * 2, MAX_WAIT))
+    _state["next"] = clock() + _state["wait"]
+
+
+def summary(fetch=fetch, now=None, clock=time.time):
+    """Returns (menu bar title, [menu lines]). Calls the API at most every INTERVAL seconds."""
+    _poll(fetch, clock)
+    data, error = _state["data"], _state["error"]
+    if data is None:
+        return "5h ?", [error or "Loading..."]
     pct = (data.get("five_hour") or {}).get("utilization")
     title = f"5h {pct:.0f}%" if pct is not None else "5h -"
-    return title, [
+    lines = [
         _line("5-hour limit", data.get("five_hour"), now),
         _line("Weekly limit", data.get("seven_day"), now),
     ]
+    if error:
+        retry = datetime.fromtimestamp(_state["next"]).strftime("%H:%M")
+        lines.append(f"Showing last known numbers - retrying at {retry} ({error})")
+    return title, lines
