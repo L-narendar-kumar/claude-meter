@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-meter"
+version = "0.1.0"
+description = "Menu bar / top bar meter for your Claude 5-hour and weekly usage limits, plus your active Claude Code sessions."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = [
+    "psutil>=5.9",
+    "rumps>=0.4; sys_platform == 'darwin'",
+]
+
+[project.scripts]
+claude-meter = "claude_meter.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/L-narendar-kumar/claude-meter"
+
+[tool.setuptools]
+packages = ["claude_meter"]

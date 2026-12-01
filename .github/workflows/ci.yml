@@ -1,0 +1,30 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install .
+      - run: python -m unittest -v
+
+  build-macos-app:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install . py2app
+      - run: cd macos && python setup.py py2app
+      - run: cd macos/dist && zip -qry "Claude-Meter-macOS.zip" "Claude Meter.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Claude-Meter-macOS
+          path: macos/dist/Claude-Meter-macOS.zip
